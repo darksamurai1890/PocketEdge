@@ -158,6 +158,8 @@ ifconfig
 - `sshd`: Starts the SSH server on Termux's default port `8022`.
 - `whoami` & `ifconfig`: Shows your Termux username and the phone's local IP address (e.g., `192.168.1.26`).
 
+> **Want just the copy-paste commands?** See [COMMANDS.md](COMMANDS.md).
+
 ### 3. Clone This Repository (On the Phone)
 ```bash
 git clone [https://github.com/darksamurai1890/PocketEdge.git](https://github.com/darksamurai1890/PocketEdge.git)
