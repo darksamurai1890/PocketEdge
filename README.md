@@ -1,4 +1,7 @@
-# Phone + ESP32 as a Low-Cost Raspberry Pi Alternative
+# PocketEdge
+
+> **Turn your smartphone into an edge AI computer.**
+
 
 **Core Goal:** Turn an old Android phone (**Oppo F17**, Snapdragon 662) into the **compute brain** and an **ESP32** into the **GPIO / actuator controller**—replacing a Raspberry Pi for edge AI and robotics/drone projects without buying extra SBC hardware.
 
