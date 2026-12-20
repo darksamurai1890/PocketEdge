@@ -17,6 +17,48 @@
 
 > **Why this works:** A Raspberry Pi gives you Linux compute and GPIO pins on one board. Splitting those two jobs lets the phone handle heavy vision/AI inference (using its built-in screen, battery, Wi-Fi, and camera) while the ESP32 handles real-time pin I/O, motors, relays, and sensors.
 
+## System Architecture & Flow Map
+
+### 1. Runtime Pipeline (Phone = Compute Brain, ESP32 = GPIO)
+
+```mermaid
+flowchart TB
+    subgraph PHONE["Android Phone (Oppo F17 · Snapdragon 662)"]
+        CAM["Phone Camera"] --> IPW["IP Webcam App<br/>[http://127.0.0.1:8080/shot.jpg](http://127.0.0.1:8080/shot.jpg)"]
+
+        subgraph TERMUX["Termux (termux-wake-lock)"]
+            READ["Background Reader Thread<br/>(HTTP Loopback → Pillow RGB)"]
+            PRE["Preprocess<br/>Resize 320×320 · Normalize [0..1]"]
+            ORT["ONNX Runtime (CPU · 4 Threads · FP32)<br/>yolov5n-seg.onnx"]
+            DET["Detections<br/>(1, 6300, 117)<br/>obj_conf × class_conf"]
+            PROTO["ProtoNet Masks<br/>(1, 32, 80, 80)"]
+            POST["NumPy Post-Processing<br/>Pure NumPy NMS + 80×80 Crop & Count (×16)"]
+            DRAW["Mask Overlay (np.repeat 4×) + Pillow Draw"]
+            MJPEG["In-Memory MJPEG Server<br/>[http://127.0.0.1:8090](http://127.0.0.1:8090)"]
+            WS["WebSocket Sender (WIP)<br/>JSON: det, area_px, fps"]
+        end
+
+        IPW --> READ --> PRE --> ORT
+        ORT --> DET --> POST
+        ORT --> PROTO --> POST
+        POST --> DRAW --> MJPEG
+        POST --> WS
+    end
+
+    MJPEG -->|"Local / Wi-Fi"| VIEW["Browser Live Preview<br/>(Masks + FPS / Latency)"]
+    WS -.->|"ws://192.168.1.29:81<br/>(Planned / WIP)"| ESP["ESP32 Actuator Slave<br/>GPIO · PWM · Motors · Relays"]
+```
+
+### 2. One-Time Model Setup Flow (Laptop → Phone)
+
+```mermaid
+flowchart LR
+    PC["Ubuntu Laptop<br/>(~/yolo_env)"] --> DL["Download yolov5n-seg.pt<br/>(~4.1 MB)"]
+    DL --> EXP["export.py<br/>--imgsz 320 --opset 12"]
+    EXP --> ONNX["yolov5n-seg.onnx"]
+    ONNX -->|"scp -P 8022 over Wi-Fi"| PH["Phone (Termux)<br/>~/PocketEdge/"]
+```
+
 ---
 
 ## Tested Hardware & Benchmarks (`320×320`, FP32, 4 CPU Threads)
